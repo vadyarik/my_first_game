@@ -244,152 +244,161 @@ class _ColorsGameState extends State<ColorsGame> with TickerProviderStateMixin {
     );
   }
 
- // Update balloon physics (called every frame via AnimatedBuilder)
-void _updatePhysics(double deltaTime) {
-  if (!_isGameActive || balloons.isEmpty) return;
-  
-  final random = math.Random();
-  final time = _backgroundController.value * 2 * math.pi;
-  
-  // ✅ Calculate screen center (for center-seeking force)
-  final centerX = _screenSize.width * 0.5;
-  final centerY = _screenSize.height * 0.425; // Center of upper 85% area
-  
-  for (int i = 0; i < balloons.length; i++) {
-    final balloon = balloons[i];
-    final radius = balloon.size / 2;
-    
-    // ✅ STEP 1: Calculate wind sway (sinusoidal, changes direction)
-    final swayForce = math.sin(time * balloon.swaySpeed + balloon.swayOffset) * _windStrength;
-    
-    // ✅ STEP 2: Calculate center-seeking force (very subtle!)
-    final dxToCenter = centerX - balloon.position.dx;
-    final dyToCenter = centerY - balloon.position.dy;
-    final distanceToCenter = math.sqrt(dxToCenter * dxToCenter + dyToCenter * dyToCenter);
-    
-    // Normalize and apply very weak center force (0.001-0.005 is subtle)
-    final centerForceStrength = 0.02; // Adjust: higher = stronger pull
-    final centerForceX = (dxToCenter / distanceToCenter) * centerForceStrength;
-    final centerForceY = (dyToCenter / distanceToCenter) * centerForceStrength;
-    
-    // ✅ STEP 3: Apply all forces to velocity (wind + center + random drift)
-    balloon.velocity = Offset(
-      balloon.velocity.dx + swayForce * deltaTime * 0.3 + centerForceX * deltaTime,
-      balloon.velocity.dy + 
-        (random.nextDouble() - 0.5) * 0.01 * deltaTime + 
-        centerForceY * deltaTime,
-    );
-    
-    // ✅ STEP 4: Apply velocity to position
-    balloon.position = Offset(
-      balloon.position.dx + balloon.velocity.dx,
-      balloon.position.dy + balloon.velocity.dy,
-    );
-    
-    // ✅ STEP 5: Boundary collision with strong correction
-    // Left boundary
-    if (balloon.position.dx - radius < 0) {
-      balloon.position = Offset(radius + 2.0, balloon.position.dy);
+  // Update balloon physics (called every frame via AnimatedBuilder)
+  void _updatePhysics(double deltaTime) {
+    if (!_isGameActive || balloons.isEmpty) return;
+
+    final random = math.Random();
+    final time = _backgroundController.value * 2 * math.pi;
+
+    // ✅ Calculate screen center (for center-seeking force)
+    final centerX = _screenSize.width * 0.5;
+    final centerY = _screenSize.height * 0.425; // Center of upper 85% area
+
+    for (int i = 0; i < balloons.length; i++) {
+      final balloon = balloons[i];
+      final radius = balloon.size / 2;
+
+      // ✅ STEP 1: Calculate wind sway (sinusoidal, changes direction)
+      final swayForce =
+          math.sin(time * balloon.swaySpeed + balloon.swayOffset) *
+              _windStrength;
+
+      // ✅ STEP 2: Calculate center-seeking force (very subtle!)
+      final dxToCenter = centerX - balloon.position.dx;
+      final dyToCenter = centerY - balloon.position.dy;
+      final distanceToCenter =
+          math.sqrt(dxToCenter * dxToCenter + dyToCenter * dyToCenter);
+
+      // Normalize and apply very weak center force (0.001-0.005 is subtle)
+      final centerForceStrength = 0.02; // Adjust: higher = stronger pull
+      final centerForceX =
+          (dxToCenter / distanceToCenter) * centerForceStrength;
+      final centerForceY =
+          (dyToCenter / distanceToCenter) * centerForceStrength;
+
+      // ✅ STEP 3: Apply all forces to velocity (wind + center + random drift)
       balloon.velocity = Offset(
-        math.max(0.5, -balloon.velocity.dx) * _collisionDamping,
-        balloon.velocity.dy * _collisionDamping,
+        balloon.velocity.dx +
+            swayForce * deltaTime * 0.3 +
+            centerForceX * deltaTime,
+        balloon.velocity.dy +
+            (random.nextDouble() - 0.5) * 0.01 * deltaTime +
+            centerForceY * deltaTime,
       );
-    }
-    // Right boundary
-    else if (balloon.position.dx + radius > _screenSize.width) {
-      balloon.position = Offset(_screenSize.width - radius - 2.0, balloon.position.dy);
-      balloon.velocity = Offset(
-        math.min(-0.5, -balloon.velocity.dx) * _collisionDamping,
-        balloon.velocity.dy * _collisionDamping,
+
+      // ✅ STEP 4: Apply velocity to position
+      balloon.position = Offset(
+        balloon.position.dx + balloon.velocity.dx,
+        balloon.position.dy + balloon.velocity.dy,
       );
-    }
-    
-    // Top boundary
-    if (balloon.position.dy - radius < 0) {
-      balloon.position = Offset(balloon.position.dx, radius + 2.0);
-      balloon.velocity = Offset(
-        balloon.velocity.dx * _collisionDamping,
-        math.max(0.5, -balloon.velocity.dy) * _collisionDamping,
-      );
-    }
-    // Bottom boundary (keep in upper 85%)
-    else if (balloon.position.dy + radius > _screenSize.height * 0.85) {
-      balloon.position = Offset(balloon.position.dx, _screenSize.height * 0.85 - radius - 2.0);
-      balloon.velocity = Offset(
-        balloon.velocity.dx * _collisionDamping,
-        math.min(-0.5, -balloon.velocity.dy) * _collisionDamping,
-      );
-    }
-    
-    // ✅ STEP 6: Balloon-to-balloon collision
-    for (int j = i + 1; j < balloons.length; j++) {
-      final other = balloons[j];
-      final dx = balloon.position.dx - other.position.dx;
-      final dy = balloon.position.dy - other.position.dy;
-      final distance = math.sqrt(dx * dx + dy * dy);
-      final minDist = balloon.size;
-      
-      if (distance < minDist && distance > 0.001) {
-        final nx = dx / distance;
-        final ny = dy / distance;
-        
-        // Separate balloons immediately
-        final overlap = (minDist - distance) / 2 + 1.0;
+
+      // ✅ STEP 5: Boundary collision with strong correction
+      // Left boundary
+      if (balloon.position.dx - radius < 0) {
+        balloon.position = Offset(radius + 2.0, balloon.position.dy);
+        balloon.velocity = Offset(
+          math.max(0.5, -balloon.velocity.dx) * _collisionDamping,
+          balloon.velocity.dy * _collisionDamping,
+        );
+      }
+      // Right boundary
+      else if (balloon.position.dx + radius > _screenSize.width) {
+        balloon.position =
+            Offset(_screenSize.width - radius - 2.0, balloon.position.dy);
+        balloon.velocity = Offset(
+          math.min(-0.5, -balloon.velocity.dx) * _collisionDamping,
+          balloon.velocity.dy * _collisionDamping,
+        );
+      }
+
+      // Top boundary
+      if (balloon.position.dy - radius < 0) {
+        balloon.position = Offset(balloon.position.dx, radius + 2.0);
+        balloon.velocity = Offset(
+          balloon.velocity.dx * _collisionDamping,
+          math.max(0.5, -balloon.velocity.dy) * _collisionDamping,
+        );
+      }
+      // Bottom boundary (keep in upper 85%)
+      else if (balloon.position.dy + radius > _screenSize.height * 0.85) {
         balloon.position = Offset(
-          balloon.position.dx + nx * overlap,
-          balloon.position.dy + ny * overlap,
+            balloon.position.dx, _screenSize.height * 0.85 - radius - 2.0);
+        balloon.velocity = Offset(
+          balloon.velocity.dx * _collisionDamping,
+          math.min(-0.5, -balloon.velocity.dy) * _collisionDamping,
         );
-        other.position = Offset(
-          other.position.dx - nx * overlap,
-          other.position.dy - ny * overlap,
-        );
-        
-        // Exchange momentum
-        final relativeVelocity = Offset(
-          balloon.velocity.dx - other.velocity.dx,
-          balloon.velocity.dy - other.velocity.dy,
-        );
-        
-        final impulse = relativeVelocity.dx * nx + relativeVelocity.dy * ny;
-        
-        if (impulse < 0) {
-          final impulseStrength = impulse * _collisionDamping;
-          
-          balloon.velocity = Offset(
-            balloon.velocity.dx - impulseStrength * nx,
-            balloon.velocity.dy - impulseStrength * ny,
+      }
+
+      // ✅ STEP 6: Balloon-to-balloon collision
+      for (int j = i + 1; j < balloons.length; j++) {
+        final other = balloons[j];
+        final dx = balloon.position.dx - other.position.dx;
+        final dy = balloon.position.dy - other.position.dy;
+        final distance = math.sqrt(dx * dx + dy * dy);
+        final minDist = balloon.size;
+
+        if (distance < minDist && distance > 0.001) {
+          final nx = dx / distance;
+          final ny = dy / distance;
+
+          // Separate balloons immediately
+          final overlap = (minDist - distance) / 2 + 1.0;
+          balloon.position = Offset(
+            balloon.position.dx + nx * overlap,
+            balloon.position.dy + ny * overlap,
           );
-          other.velocity = Offset(
-            other.velocity.dx + impulseStrength * nx,
-            other.velocity.dy + impulseStrength * ny,
+          other.position = Offset(
+            other.position.dx - nx * overlap,
+            other.position.dy - ny * overlap,
           );
+
+          // Exchange momentum
+          final relativeVelocity = Offset(
+            balloon.velocity.dx - other.velocity.dx,
+            balloon.velocity.dy - other.velocity.dy,
+          );
+
+          final impulse = relativeVelocity.dx * nx + relativeVelocity.dy * ny;
+
+          if (impulse < 0) {
+            final impulseStrength = impulse * _collisionDamping;
+
+            balloon.velocity = Offset(
+              balloon.velocity.dx - impulseStrength * nx,
+              balloon.velocity.dy - impulseStrength * ny,
+            );
+            other.velocity = Offset(
+              other.velocity.dx + impulseStrength * nx,
+              other.velocity.dy + impulseStrength * ny,
+            );
+          }
         }
       }
-    }
-    
-    // ✅ STEP 7: Velocity cap (prevent runaway speeds)
-    final maxSpeed = 2.0;
-    final currentSpeed = math.sqrt(
-      balloon.velocity.dx * balloon.velocity.dx + 
-      balloon.velocity.dy * balloon.velocity.dy,
-    );
-    
-    if (currentSpeed > maxSpeed) {
-      balloon.velocity = Offset(
-        balloon.velocity.dx / currentSpeed * maxSpeed,
-        balloon.velocity.dy / currentSpeed * maxSpeed,
+
+      // ✅ STEP 7: Velocity cap (prevent runaway speeds)
+      final maxSpeed = 2.0;
+      final currentSpeed = math.sqrt(
+        balloon.velocity.dx * balloon.velocity.dx +
+            balloon.velocity.dy * balloon.velocity.dy,
       );
-    }
-    
-    // ✅ STEP 8: Random perturbation (prevents sync)
-    if (random.nextDouble() < 0.03) {
-      balloon.velocity = Offset(
-        balloon.velocity.dx + (random.nextDouble() - 0.5) * 0.1,
-        balloon.velocity.dy + (random.nextDouble() - 0.5) * 0.1,
-      );
+
+      if (currentSpeed > maxSpeed) {
+        balloon.velocity = Offset(
+          balloon.velocity.dx / currentSpeed * maxSpeed,
+          balloon.velocity.dy / currentSpeed * maxSpeed,
+        );
+      }
+
+      // ✅ STEP 8: Random perturbation (prevents sync)
+      if (random.nextDouble() < 0.03) {
+        balloon.velocity = Offset(
+          balloon.velocity.dx + (random.nextDouble() - 0.5) * 0.1,
+          balloon.velocity.dy + (random.nextDouble() - 0.5) * 0.1,
+        );
+      }
     }
   }
-}
 
   void _selectRandomTargetColor() {
     final random = math.Random();
@@ -620,19 +629,24 @@ void _updatePhysics(double deltaTime) {
         width: double.infinity,
         height: double.infinity,
         decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Color(0xFF87CEEB), // Sky blue
-              Color(0xFFE0F6FF),
-            ],
+          image: DecorationImage(
+            image: AssetImage('assets/images/colors_game_bg.png'),
+            fit: BoxFit.cover, // Covers entire screen
+            alignment: Alignment.center,
           ),
         ),
         child: Stack(
           children: [
             // Animated background with clouds
             _buildAnimatedBackground(),
+
+// ✅ Optional: Semi-transparent overlay for better balloon visibility
+            Positioned.fill(
+              child: Container(
+                color:
+                    Colors.white.withOpacity(0.1), // Adjust opacity (0.0-0.3)
+              ),
+            ),
 
             // Target color display (top center)
             Positioned(

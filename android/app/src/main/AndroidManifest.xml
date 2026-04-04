@@ -1,4 +1,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Storage permission for saving images -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
+    
+    <!-- For Android 10+ -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
+    
+    
     <application
         android:label="my_little_game"
         android:name="${applicationName}"

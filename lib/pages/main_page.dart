@@ -6,6 +6,7 @@ import '../widgets/game_object_widget.dart';
 import '../widgets/audio_control.dart';
 import 'colors_game.dart';
 import 'game_template.dart';
+import 'kaleidoscope_game.dart';
 import 'numbers_game.dart'; // ← Add this line
 
 class MainPage extends StatefulWidget {
@@ -46,15 +47,15 @@ class _MainPageState extends State<MainPage> with TickerProviderStateMixin {
       animationType: AnimationType.rotate,
     ),
     GameObject(
-      id: 'game3',
-      name: 'Racing Game',
+      id: 'kaleidoscope',
+      name: 'Калейдоскоп',
       imagePath: 'assets/images/game3.png',
       soundPath: 'assets/music/back_3.mp3',
       x: 0.8,
       y: 0.5,
       width: 130,
       height: 130,
-      gameRoute: '/game3',
+      gameRoute: '/kaleidoscope',
       animationType: AnimationType.scale,
     ),
     GameObject(
@@ -117,6 +118,12 @@ class _MainPageState extends State<MainPage> with TickerProviderStateMixin {
       Navigator.push(
         context,
         MaterialPageRoute(builder: (context) => const ColorsGame()),
+      );
+      return;
+    } else if (gameObject.gameRoute == '/kaleidoscope') {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (context) => const KaleidoscopeGame()),
       );
       return;
     } else {
